@@ -1,0 +1,5 @@
+<div class="cc-pagination">
+	<span>{{#if first}}Keys <code>{{first}}</code> – <code>{{last}}</code> · {{/if}}{{total}} rows</span>
+	<a role="button" class="icon"{{#if hasprev}} href="{{href}}?tab={{tab}}{{#if prev}}&from={{u prev}}{{/if}}"{{else}} aria-disabled="true"{{/if}} aria-label="Previous page"><span class="material-icons">chevron_left</span></a>
+	<a role="button" class="icon"{{#if next}} href="{{href}}?tab={{tab}}&from={{u next}}"{{else}} aria-disabled="true"{{/if}} aria-label="Next page"><span class="material-icons">chevron_right</span></a>
+</div>

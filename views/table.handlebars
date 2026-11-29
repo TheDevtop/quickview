@@ -49,20 +49,17 @@
 {{#if (eq tab 'preview')}}
 <div class="panel">
 	{{> grid grid}}
-	<div class="cc-pagination">
-		<span>{{#if first}}Keys <code>{{first}}</code> – <code>{{last}}</code> · {{/if}}{{total}} rows</span>
-		<a role="button" class="icon"{{#if hasprev}} href="{{href}}?tab=preview{{#if prev}}&from={{u prev}}{{/if}}"{{else}} aria-disabled="true"{{/if}} aria-label="Previous page"><span class="material-icons">chevron_left</span></a>
-		<a role="button" class="icon"{{#if next}} href="{{href}}?tab=preview&from={{u next}}"{{else}} aria-disabled="true"{{/if}} aria-label="Next page"><span class="material-icons">chevron_right</span></a>
-	</div>
+	{{> pager}}
 </div>
 {{/if}}
 
 {{#if (eq tab 'keys')}}
 <article>
-	<header><h3>Row keys</h3><small>{{keys.length}} rows</small></header>
+	<header><h3>Row keys</h3><small>{{total}} rows</small></header>
 	<ul class="keys">
 		{{#each keys}}<li><a href="{{../href}}/rows/{{u this}}"><code>{{this}}</code></a></li>{{else}}<li class="missing">No rows</li>{{/each}}
 	</ul>
+	{{> pager}}
 </article>
 {{/if}}
 
@@ -73,9 +70,13 @@
 		{{> filters}}
 		<h5 class="gap">Result</h5>
 		<div class="fields">
-			<div><label>Select columns</label><input name="select" value="{{form.select}}" placeholder="all; or name, age"></div>
-			<div><label>Aggregate</label>
-				<select name="agg"><option value="">none — return rows</option>{{#each aggs}}<option{{#if (eq this ../form.agg)}} selected{{/if}}>{{this}}</option>{{/each}}</select>
+			<div><label>Select columns</label><input name="select" value="{{form.select}}" placeholder="all; or name, age (rows only)"></div>
+			<div><label>Return</label>
+				<select name="ret">
+					<option value="rows">rows</option>
+					<option value="keys"{{#if (eq form.ret 'keys')}} selected{{/if}}>keys</option>
+					<optgroup label="Aggregate">{{#each aggs}}<option{{#if (eq this ../form.ret)}} selected{{/if}}>{{this}}</option>{{/each}}</optgroup>
+				</select>
 			</div>
 			<div><label>Aggregate column</label><input name="column" value="{{form.column}}" placeholder="for sum, avg, min, max" list="colnames"></div>
 		</div>

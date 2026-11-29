@@ -239,6 +239,8 @@ function view(op, body, out) {
 	const t = typeof body.table === 'string' ? body.table : '';
 	if (out.names !== undefined)
 		return namelist(t, body.columns === true, out.names);
+	if (out.keys !== undefined)
+		return namelist(t, false, out.keys);
 	if (out.rows !== undefined)
 		return { grid: grid(t, out.rows), count: out.rows.length };
 	if (out.table !== undefined) {
@@ -333,41 +335,43 @@ async function create(req, res) {
 	}
 }
 
-// preview pages by row key: from is the first key of the page.
+// page reads one page of query q by row key, rows or only keys:
+// from is the first key of the page.
 // One extra row tells whether there is a next page and where it starts;
-// a reverse scan up to from finds where the previous page starts.
-async function preview(c, t, from, v) {
-	const q = { table: t, limit: pagesize + 1 };
+// a reverse key scan up to from finds where the previous page starts.
+async function page(c, q, from, v) {
+	const t = q.table;
+	q = { ...q, limit: pagesize + 1 };
 	if (from !== undefined)
 		q.from = from;
 	const [n, r, p] = await Promise.all([
 		c.query({ table: t, agg: 'count' }),
 		c.query(q),
-		from === undefined ? undefined : c.query({ table: t, to: from, reverse: true, limit: pagesize }),
+		from === undefined ? undefined : c.query({ table: t, to: from, reverse: true, limit: pagesize, keys: true }),
 	]);
-	const rows = r.rows.slice(0, pagesize);
+	const keys = r.keys ?? r.rows.map((x) => x.key);
 	v.total = n.value;
-	v.grid = grid(t, rows);
-	v.first = rows[0]?.key;
-	v.last = rows.at(-1)?.key;
-	if (r.rows.length > pagesize)
-		v.next = r.rows[pagesize].key;
+	v.first = keys[0];
+	v.last = keys.slice(0, pagesize).at(-1);
+	if (keys.length > pagesize)
+		v.next = keys[pagesize];
 	if (p !== undefined) {
 		v.hasprev = true;
-		v.prev = p.rows.length === pagesize ? p.rows.at(-1).key : undefined;
+		v.prev = p.keys.length === pagesize ? p.keys.at(-1) : undefined;
 	}
+	return (r.keys ?? r.rows).slice(0, pagesize);
 }
 
 // details reads the row count and the key range.
 async function details(c, t, v) {
 	const [n, a, z] = await Promise.all([
 		c.query({ table: t, agg: 'count' }),
-		c.query({ table: t, limit: 1 }),
-		c.query({ table: t, limit: 1, reverse: true }),
+		c.query({ table: t, limit: 1, keys: true }),
+		c.query({ table: t, limit: 1, reverse: true, keys: true }),
 	]);
 	v.count = n.value;
-	v.firstkey = a.rows[0]?.key;
-	v.lastkey = z.rows[0]?.key;
+	v.firstkey = a.keys[0];
+	v.lastkey = z.keys[0];
 }
 
 function tableview(t, tab, form) {
@@ -382,10 +386,10 @@ async function table(req, res) {
 		await details(req.qt, t, v);
 		break;
 	case 'preview':
-		await preview(req.qt, t, req.query.from, v);
+		v.grid = grid(t, await page(req.qt, { table: t }, req.query.from, v));
 		break;
 	case 'keys':
-		v.keys = (await req.qt.scan({ table: t })).names;
+		v.keys = await page(req.qt, { table: t, keys: true }, req.query.from, v);
 		break;
 	case 'query':
 	case 'insert':
@@ -407,17 +411,27 @@ function querybody(t, b) {
 			where.push(pred(w.column.trim(), w.cmp, w.type, w.value));
 	if (where.length > 0)
 		q.where = where;
-	const sel = names(b.select);
-	if (sel.length > 0)
-		q.select = sel;
 	const limit = int(b.limit, 'limit');
 	if (limit !== undefined)
 		q.limit = limit;
 	if (b.reverse === 'on')
 		q.reverse = true;
-	if (b.agg !== undefined && b.agg !== '') {
-		q.agg = b.agg;
-		if (b.agg !== 'count')
+	// The server rejects select with keys and ignores it with agg.
+	switch (b.ret ?? 'rows') {
+	case 'rows': {
+		const sel = names(b.select);
+		if (sel.length > 0)
+			q.select = sel;
+		break;
+	}
+	case 'keys':
+		q.keys = true;
+		break;
+	default:
+		if (!qt.aggs.includes(b.ret))
+			throw bad(`unknown result: ${b.ret}`);
+		q.agg = b.ret;
+		if (b.ret !== 'count')
 			q.column = need(b.column, 'aggregate column');
 	}
 	return q;
