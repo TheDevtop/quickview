@@ -78,7 +78,7 @@
 					<optgroup label="Aggregate">{{#each aggs}}<option{{#if (eq this ../form.ret)}} selected{{/if}}>{{this}}</option>{{/each}}</optgroup>
 				</select>
 			</div>
-			<div><label>Aggregate column</label><input name="column" value="{{form.column}}" placeholder="for sum, avg, min, max" list="colnames"></div>
+			<div><label>Aggregate column</label><input name="column" value="{{form.column}}" placeholder="for sum, avg, min, max, mode" list="colnames"></div>
 		</div>
 		<footer>
 			<button type="submit" name="do" value="editor" class="secondary"><span class="material-icons">code</span>Open in editor</button>

@@ -1,12 +1,12 @@
 // Client for the Quicktable REST API (docs/rest.md).
 
 // This link to the Quicktable docs needs to be kept up-to-date.
-const docs = `https://github.com/TheDevtop/quicktable/blob/v1.1.0/docs/rest.md`;
+const docs = `https://github.com/TheDevtop/quicktable/blob/v2.0.0/docs/rest.md`;
 const ops = ['scan', 'get', 'values', 'query', 'batch', 'incr'];
 const cmps = ['=', '!=', '<', '<=', '>', '>=', 'prefix', 'contains', 'exists', 'missing'];
 const unary = ['exists', 'missing'];
 const types = ['string', 'number', 'boolean'];
-const aggs = ['count', 'sum', 'avg', 'min', 'max'];
+const aggs = ['count', 'sum', 'avg', 'min', 'max', 'mode'];
 
 // httperr makes an error that carries the HTTP status to answer with.
 function httperr(status, msg) {
